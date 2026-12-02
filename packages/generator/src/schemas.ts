@@ -143,7 +143,7 @@ const result = z.object({
   // A bare z.unknown() accepts a missing `result` key as undefined.
   // The parser guard requires the key via `'result' in v`, so require it here too.
   result: z.unknown().refine((v) => v !== undefined, {
-    message: 'result field is required',
+    error: 'result field is required',
   }),
 })
 

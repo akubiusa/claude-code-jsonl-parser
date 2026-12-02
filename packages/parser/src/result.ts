@@ -137,6 +137,8 @@ export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
       | null,
     onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null
   ): PromiseLike<TResult1 | TResult2> {
+    // PromiseLike#then must forward both handlers; `.then().catch()` would also catch errors thrown by `onfulfilled`
+    // eslint-disable-next-line unicorn/prefer-then-catch -- PromiseLike delegation, semantics must stay identical
     return this._promise.then(onfulfilled, onrejected as never)
   }
 
@@ -151,10 +153,9 @@ export class ResultAsync<T, E> implements PromiseLike<Result<T, E>> {
     onError: (reason: unknown) => E
   ): ResultAsync<T, E> {
     return new ResultAsync(
-      promise.then(
-        (v) => ok(v) as Result<T, E>,
-        (error: unknown) => err(onError(error)) as Result<T, E>
-      )
+      promise
+        .then((v) => ok(v) as Result<T, E>)
+        .catch((error: unknown) => err(onError(error)) as Result<T, E>)
     )
   }
 
