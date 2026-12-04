@@ -5,7 +5,7 @@ import { IDENTIFIER_RE, stringLiteral } from './source'
  * Returns the check expression for a required field.
  * A field without exactly one non-null kind (mixed kinds, or only `null`) gets only a presence check (`'name' in v`).
  */
-function checkExpr(name: string, kinds: Set<JsonKind>): string | undefined {
+function checkExpr(name: string, kinds: Set<JsonKind>): string {
   const access = IDENTIFIER_RE.test(name) ? `v.${name}` : `v[${stringLiteral(name)}]`
   const hasNull = kinds.has('null')
   const nonNull = [...kinds].filter((k) => k !== 'null')
@@ -40,8 +40,7 @@ export function emitGuardFunction(
   ]
   for (const [name, field] of shape.fields) {
     if (name === 'type' || !field.required) continue
-    const expr = checkExpr(name, field.kinds)
-    if (expr) checks.push(expr)
+    checks.push(checkExpr(name, field.kinds))
   }
   return [
     `function ${fnName}(v: unknown): boolean {`,
