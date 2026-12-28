@@ -1,19 +1,17 @@
 import type { ScanResult } from './scanner'
-import { inferShape } from './infer'
 import { emitInterface, pascalCase } from './emit-types'
 import { emitGuardFunction } from './emit-guards'
 import { stringLiteral } from './source'
 
-export function generateFiles(samplesByType: ScanResult['samplesByType']): { typesOut: string; guardsOut: string } {
+export function generateFiles(shapesByType: ScanResult['shapesByType']): { typesOut: string; guardsOut: string } {
   const typeBlocks: string[] = []
   const guardBlocks: string[] = []
   const registry: string[] = []
   const names = new Map<string, string>()
-  const sortedSamples = [...samplesByType].toSorted((a, b) =>
+  const sortedShapes = [...shapesByType].toSorted((a, b) =>
     a[0].localeCompare(b[0])
   )
-  for (const [type, samples] of sortedSamples) {
-    const shape = inferShape(samples)
+  for (const [type, shape] of sortedShapes) {
     const suffix = pascalCase(type)
     const previous = names.get(suffix)
     if (previous !== undefined) {
