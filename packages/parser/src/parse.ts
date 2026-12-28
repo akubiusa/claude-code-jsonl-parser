@@ -1,8 +1,7 @@
-import { createReadStream } from 'node:fs'
-import { createInterface } from 'node:readline'
 import type { ParsedLine } from './generated/types'
 import { ok, ResultAsync, type Result } from './result'
 import { parseLine } from './parse-line'
+import { readJsonlRawLines } from './read-lines'
 import { fileReadError, type FileReadError } from './errors'
 
 /**
@@ -49,12 +48,9 @@ export function parseJsonl(text: string): Result<ParsedLine[], never> {
 export async function* parseJsonlFileStream(
   path: string
 ): AsyncIterable<ParsedLine> {
-  const stream = createReadStream(path, { encoding: 'utf8' })
-  // crlfDelay: Infinity treats \r\n as a single line break
-  const rl = createInterface({ input: stream, crlfDelay: Infinity })
   let lineNumber = 0
   try {
-    for await (const raw of rl) {
+    for await (const raw of readJsonlRawLines(path)) {
       if (raw.trim() === '') continue
       lineNumber += 1
       yield parseLine(raw, lineNumber)
@@ -62,9 +58,6 @@ export async function* parseJsonlFileStream(
   } catch (error) {
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- FileReadError is an intentional tagged object (does not extend Error)
     throw fileReadError(path, error)
-  } finally {
-    rl.close()
-    stream.destroy()
   }
 }
 

@@ -8,6 +8,8 @@ export default defineConfig({
   clean: true,
   fixedExtension: false,
   outDir: 'dist',
-  // Externalize the workspace dependency on the generator (do not bundle it)
-  deps: { neverBundle: ['claude-code-jsonl-generator'] },
+  // Externalize the workspace dependencies (do not bundle them)
+  deps: {
+    neverBundle: ['claude-code-jsonl-generator', 'claude-code-jsonl-parser'],
+  },
 })

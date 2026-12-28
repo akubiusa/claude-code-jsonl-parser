@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-import { createReadStream } from 'node:fs'
-import { createInterface } from 'node:readline'
+import { readJsonlRawLines } from 'claude-code-jsonl-parser'
 import { collectJsonl } from './collect-jsonl'
 import { addToSummary, formatSummary, type Summary } from './summary'
 import { validateLine } from './validate'
@@ -15,11 +14,7 @@ async function main(): Promise<void> {
   const summary: Summary = new Map()
   const files = await collectJsonl(corpus)
   for (const file of files) {
-    const rl = createInterface({
-      input: createReadStream(file, { encoding: 'utf8' }),
-      crlfDelay: Infinity,
-    })
-    for await (const raw of rl) {
+    for await (const raw of readJsonlRawLines(file)) {
       if (raw.trim() === '') continue
       let obj: unknown
       try {

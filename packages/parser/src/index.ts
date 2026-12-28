@@ -23,6 +23,7 @@ export {
   parseJsonlFile,
   parseJsonlFileStream,
 } from './parse'
+export { readJsonlRawLines } from './read-lines'
 
 // Result primitives
 export { ok, err, ResultAsync } from './result'
