@@ -2,11 +2,15 @@ import { readdir } from 'node:fs/promises'
 import { createReadStream } from 'node:fs'
 import { createInterface } from 'node:readline'
 import path from 'node:path'
+import { ShapeBuilder } from './infer'
+import type { Shape } from './infer'
 
 /** Scan result. */
 export interface ScanResult {
-  /** Type string to the raw JSON objects of that type. */
+  /** Type string to the raw JSON objects of that type, up to the sample cap. */
   samplesByType: Map<string, Record<string, unknown>[]>
+  /** Type string to the shape inferred from every line of that type. */
+  shapesByType: Map<string, Shape>
   /** Number of lines scanned successfully (valid JSON). */
   totalLines: number
   /** Number of lines with a JSON syntax error. */
@@ -36,7 +40,7 @@ async function collectJsonlFiles(dir: string): Promise<string[]> {
 }
 
 /**
- * Scans a corpus and groups the raw samples by type.
+ * Scans a corpus, groups the raw samples by type and infers each type's shape.
  *
  * @param corpusDir - Root directory of the corpus
  * @param maxSamplesPerType - Per-type sample cap to bound memory (default 5000)
@@ -46,6 +50,7 @@ export async function scanCorpus(
   maxSamplesPerType = 5000
 ): Promise<ScanResult> {
   const samplesByType = new Map<string, Record<string, unknown>[]>()
+  const builders = new Map<string, ShapeBuilder>()
   let totalLines = 0
   let malformedLines = 0
   let typelessLines = 0
@@ -75,6 +80,10 @@ export async function scanCorpus(
       }
       const record = obj as Record<string, unknown>
       const type = record.type as string
+      const builder = builders.get(type) ?? new ShapeBuilder()
+      builder.add(record)
+      builders.set(type, builder)
+
       const bucket = samplesByType.get(type) ?? []
       if (!(bucket.length < maxSamplesPerType)) {
         continue
@@ -85,5 +94,15 @@ export async function scanCorpus(
     }
   }
 
-  return { samplesByType, totalLines, malformedLines, typelessLines }
+  const shapesByType = new Map(
+    [...builders].map(([type, builder]) => [type, builder.build()])
+  )
+
+  return {
+    samplesByType,
+    shapesByType,
+    totalLines,
+    malformedLines,
+    typelessLines,
+  }
 }

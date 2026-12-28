@@ -36,6 +36,58 @@ export interface InferOptions {
   maxLiterals?: number
 }
 
+/** Merges samples of the same type into a `Shape`, one at a time. */
+export class ShapeBuilder {
+  private readonly maxLiterals: number
+  private count = 0
+  private readonly presence = new Map<string, number>()
+  private readonly kinds = new Map<string, Set<JsonKind>>()
+  private readonly literals = new Map<string, Set<string> | null>()
+
+  constructor(options: InferOptions = {}) {
+    this.maxLiterals = options.maxLiterals ?? DEFAULT_MAX_LITERALS
+  }
+
+  add(sample: Record<string, unknown>): void {
+    this.count += 1
+    for (const [key, value] of Object.entries(sample)) {
+      this.presence.set(key, (this.presence.get(key) ?? 0) + 1)
+
+      const kset = this.kinds.get(key) ?? new Set<JsonKind>()
+      const kind = jsonKind(value)
+      kset.add(kind)
+      this.kinds.set(key, kset)
+
+      // Collect string literals (null marks "dropped")
+      const cur = this.literals.get(key)
+      if (cur === null) {
+        // Already dropped
+      } else if (kind === 'string') {
+        const set = cur ?? new Set<string>()
+        set.add(value as string)
+        this.literals.set(key, set.size > this.maxLiterals ? null : set)
+      }
+    }
+  }
+
+  build(): Shape {
+    const fields = new Map<string, FieldShape>()
+    for (const [key, seen] of this.presence) {
+      const lit = this.literals.get(key)
+      const kindSet = this.kinds.get(key) ?? new Set<JsonKind>()
+      // Use literals only when every observed value was a string
+      const allString = kindSet.size === 1 && kindSet.has('string')
+      fields.set(key, {
+        required: seen === this.count,
+        kinds: kindSet,
+        literals: allString && lit ? lit : undefined,
+      })
+    }
+
+    return { count: this.count, fields }
+  }
+}
+
 /**
  * Infers the field shapes from samples of the same type.
  *
@@ -46,45 +98,7 @@ export function inferShape(
   samples: Record<string, unknown>[],
   options: InferOptions = {}
 ): Shape {
-  const maxLiterals = options.maxLiterals ?? DEFAULT_MAX_LITERALS
-  const count = samples.length
-  const presence = new Map<string, number>()
-  const kinds = new Map<string, Set<JsonKind>>()
-  const literals = new Map<string, Set<string> | null>()
-
-  for (const sample of samples) {
-    for (const [key, value] of Object.entries(sample)) {
-      presence.set(key, (presence.get(key) ?? 0) + 1)
-
-      const kset = kinds.get(key) ?? new Set<JsonKind>()
-      const kind = jsonKind(value)
-      kset.add(kind)
-      kinds.set(key, kset)
-
-      // Collect string literals (null marks "dropped")
-      const cur = literals.get(key)
-      if (cur === null) {
-        // Already dropped
-      } else if (kind === 'string') {
-        const set = cur ?? new Set<string>()
-        set.add(value as string)
-        literals.set(key, set.size > maxLiterals ? null : set)
-      }
-    }
-  }
-
-  const fields = new Map<string, FieldShape>()
-  for (const [key, seen] of presence) {
-    const lit = literals.get(key)
-    const kindSet = kinds.get(key) ?? new Set<JsonKind>()
-    // Use literals only when every observed value was a string
-    const allString = kindSet.size === 1 && kindSet.has('string')
-    fields.set(key, {
-      required: seen === count,
-      kinds: kindSet,
-      literals: allString && lit ? lit : undefined,
-    })
-  }
-
-  return { count, fields }
+  const builder = new ShapeBuilder(options)
+  for (const sample of samples) builder.add(sample)
+  return builder.build()
 }

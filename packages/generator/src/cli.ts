@@ -27,9 +27,9 @@ function parseArgs(argv: string[]): { corpus: string; out: string } {
 async function main(): Promise<void> {
   const { corpus, out } = parseArgs(process.argv.slice(2))
   const scan = await scanCorpus(corpus)
-  console.error(`scanned: ${scan.totalLines} lines, ${scan.samplesByType.size} types, ${scan.malformedLines} malformed`)
+  console.error(`scanned: ${scan.totalLines} lines, ${scan.shapesByType.size} types, ${scan.malformedLines} malformed`)
 
-  const { typesOut, guardsOut } = generateFiles(scan.samplesByType)
+  const { typesOut, guardsOut } = generateFiles(scan.shapesByType)
 
   await mkdir(out, { recursive: true })
   await writeFile(path.join(out,'types.generated.ts'), typesOut, 'utf8')
