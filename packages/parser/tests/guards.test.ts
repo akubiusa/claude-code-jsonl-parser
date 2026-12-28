@@ -131,6 +131,16 @@ describe('generated/guards - content blocks (hybrid)', () => {
     expect((out[0] as { content: string }).content).toBe('stringy')
   })
 
+  it('recognizes a document block inside tool_result', () => {
+    const document = { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'a' } }
+    const invalid = { type: 'document', source: { type: 'base64' } }
+    expect(normalizeUserContent([{ type: 'tool_result', tool_use_id: 'x', content: [document, invalid] }])).toEqual([
+      { _kind: 'known', type: 'tool_result', tool_use_id: 'x', content: [
+        { ...document, _kind: 'known' }, { _kind: 'unknown', raw: invalid },
+      ] },
+    ])
+  })
+
   it('demotes images with missing or invalid source type', () => {
     const missing = { type: 'image', source: { media_type: 'image/png', data: 'a' } }
     const invalid = { type: 'image', source: { type: 1, media_type: 'image/png', data: 'a' } }

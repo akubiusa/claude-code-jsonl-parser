@@ -62,6 +62,20 @@ describe('validateLine', () => {
     expect(f.some((x) => x.kind === 'unknown-field' && x.field === 'brandNewField')).toBe(true)
   })
 
+  it('declares every field of the known-type fixture', () => {
+    const fixturePath = path.join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'parser', 'tests', 'fixtures', 'all-known-types.jsonl')
+    const findings = readFileSync(fixturePath, 'utf8')
+      .split('\n')
+      .filter((l) => l.trim() !== '')
+      .flatMap((l) => validateLine(JSON.parse(l)))
+    expect(findings).toEqual([])
+  })
+
+  it('detects a wrong type on a newer field', () => {
+    const f = validateLine({ type: 'bridge-session', bridgeSessionId: 'b', lastSequenceNum: 1, sessionId: 's', ownerAccountUuid: 1 })
+    expect(f).toEqual([expect.objectContaining({ kind: 'schema-mismatch', field: 'ownerAccountUuid' })])
+  })
+
   it('detects a line without a type', () => {
     const f = validateLine({ foo: 1 })
     expect(f.some((x) => x.kind === 'no-type')).toBe(true)
