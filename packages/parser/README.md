@@ -34,6 +34,43 @@ if (result.isOk) {
 `parseJsonlFile` returns `Err` only for file I/O errors (the file does not exist, no permission, and so on).
 A line with a JSON syntax error or an unknown shape does not cause an exception: the line itself is represented as a `ParsedLine` with `_kind: 'error'` or `_kind: 'unknown'` (see below).
 
+## 🧩 Supported entry types
+
+Lines with these `type` values (`KNOWN_TYPES`) are parsed as `known` when they pass the guard of that type; lines that fail it, or have any other `type` or none, are `unknown`.
+
+- `assistant`
+- `user`
+- `attachment`
+- `system`
+- `mode`
+- `permission-mode`
+- `ai-title`
+- `agent-name`
+- `agent-setting`
+- `relocated`
+- `last-prompt`
+- `worktree-state`
+- `bridge-session`
+- `queue-operation`
+- `pr-link`
+- `frame-link`
+- `file-history-snapshot`
+- `started`
+- `result`
+- `cost-state`
+- `atis-latch`
+- `session-owner`
+- `call-started`
+- `data-flow-records`
+- `data-flow-incomplete`
+- `tools-used`
+- `file-history-delta`
+- `fork-context-ref`
+- `derived-from`
+- `continued-in`
+- `declined-call`
+- `artifact-autoreact-ledger`
+
 ## 📖 API
 
 ### Whole-text, whole-file and streaming APIs
