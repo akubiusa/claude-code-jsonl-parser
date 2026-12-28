@@ -41,6 +41,8 @@ export type {
   AgentSettingEntry, RelocatedEntry, LastPromptEntry, WorktreeStateEntry,
   BridgeSessionEntry, QueueOperationEntry, PrLinkEntry, FrameLinkEntry,
   FileHistorySnapshotEntry, StartedEntry, ResultEntry,
+  ApiRequestEntry, ApiRequestBlobEntry, ApiRequestShapeEntry,
+  ApiRequestRouteEntry,
   CostStateEntry,
   AtisLatchEntry,
   SessionOwnerEntry,

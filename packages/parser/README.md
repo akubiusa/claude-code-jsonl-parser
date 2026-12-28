@@ -70,6 +70,10 @@ Lines with these `type` values (`KNOWN_TYPES`) are parsed as `known` when they p
 - `continued-in`
 - `declined-call`
 - `artifact-autoreact-ledger`
+- `api-request`
+- `api-request-blob`
+- `api-request-shape`
+- `api-request-route`
 
 ## 📖 API
 

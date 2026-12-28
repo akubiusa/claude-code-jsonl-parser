@@ -30,3 +30,7 @@
 {"type":"continued-in","timestamp":"2026-01-01T00:00:00Z","sessionId":"sess-1","continuedInSessionId":"sess-2"}
 {"type":"declined-call","sessionId":"sess-1","call":{}}
 {"type":"artifact-autoreact-ledger","v":1,"sessionId":"sess-1","accountUuid":"acc","artifacts":{}}
+{"type":"api-request","sessionId":"sess-1","id":"req-1","timestamp":"2026-01-01T00:00:07Z","version":"1.0.0","querySource":"main","shapeHash":"shape-1","params":{},"thread":{},"echoWireToolInputs":false,"keep":0,"tail":[],"account":"account-1","cacheControl":[],"requestDigest":"digest-1","base":"req-0","agentId":"agent-1"}
+{"type":"api-request-blob","sessionId":"sess-1","hash":"hash-1","message":{"role":"user","content":"hi"},"agentId":"agent-1"}
+{"type":"api-request-shape","sessionId":"sess-1","shapeHash":"shape-1","timestamp":"2026-01-01T00:00:08Z","version":"1.0.0","shape":{},"agentId":"agent-1"}
+{"type":"api-request-route","provider":"provider-1","credential":"credential-1","sessionId":"sess-1"}

@@ -423,6 +423,29 @@ const artifactAutoreactLedger = z.object({
   artifacts: z.object({}).loose(),
 })
 
+const apiRequest = z.object({
+  type: z.literal('api-request'),
+  sessionId: z.string(),
+  id: z.string(),
+  timestamp: z.string(),
+  version: z.string(),
+  querySource: z.string(),
+  shapeHash: z.string(),
+  requestDigest: z.string(),
+  params: z.object({}).loose(),
+  thread: z.object({}).loose(),
+  echoWireToolInputs: z.boolean(),
+  keep: z.number(),
+  tail: z.array(z.unknown()),
+  cacheControl: z.array(z.unknown()),
+  account: z.string().optional(),
+  base: z.string().optional(),
+  agentId: z.string().optional(),
+})
+const apiRequestBlob = z.object({ type: z.literal('api-request-blob'), sessionId: z.string(), hash: z.string(), message: z.object({}).loose(), agentId: z.string().optional() })
+const apiRequestShape = z.object({ type: z.literal('api-request-shape'), sessionId: z.string(), shapeHash: z.string(), timestamp: z.string(), version: z.string(), shape: z.object({}).loose(), agentId: z.string().optional() })
+const apiRequestRoute = z.object({ type: z.literal('api-request-route'), sessionId: z.string(), provider: z.string(), credential: z.string() })
+
 /** Type string to the public zod schema. */
 export const entrySchemas = {
   assistant, user, attachment, system, mode,
@@ -452,6 +475,10 @@ export const entrySchemas = {
   'continued-in': continuedIn,
   'declined-call': declinedCall,
   'artifact-autoreact-ledger': artifactAutoreactLedger,
+  'api-request': apiRequest,
+  'api-request-blob': apiRequestBlob,
+  'api-request-shape': apiRequestShape,
+  'api-request-route': apiRequestRoute,
 } as const
 
 /** Names of the known types. */

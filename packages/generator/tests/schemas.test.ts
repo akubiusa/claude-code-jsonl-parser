@@ -8,14 +8,14 @@ const NEW_LINES = readFileSync(
 )
   .split('\n')
   .filter((l) => l !== '')
-  .slice(19)
+  .slice(19, 32)
   .map((l) => JSON.parse(l) as Record<string, unknown> & { type: string })
 const OPTIONAL: Record<string, string[] | undefined> = {
   'session-owner': ['via'],
   'data-flow-records': ['snapshot', 'agentId'],
   'data-flow-incomplete': ['agentId'],
 }
-const without = (o: Record<string, unknown>, keys: string[]) =>
+const without = (o: Record<string, unknown>, keys: readonly string[]) =>
   Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
 const requiredKeys = (o: Record<string, unknown> & { type: string }) =>
   Object.keys(o).filter(
@@ -57,8 +57,8 @@ describe('public zod schemas', () => {
 })
 
 describe('entry types added in #152', () => {
-  it('has 32 known types', () => {
-    expect(KNOWN_TYPES).toHaveLength(32)
+  it('has 36 known types', () => {
+    expect(KNOWN_TYPES).toHaveLength(36)
   })
 
   it.each(NEW_LINES)('$type: declares every field', (line) => {
@@ -74,4 +74,39 @@ describe('entry types added in #152', () => {
       expect(schema.safeParse(without(line, [key])).success).toBe(false)
     }
   })
+})
+
+const API_REQUEST_CASES = [
+  ['api-request', 'requestDigest', ['account', 'base', 'agentId']],
+  ['api-request-blob', 'hash', ['agentId']],
+  ['api-request-shape', 'shape', ['agentId']],
+  ['api-request-route', 'credential', []],
+] as const
+
+const fixtureLines = readFileSync(
+  new URL('../../parser/tests/fixtures/all-known-types.jsonl', import.meta.url),
+  'utf8'
+)
+  .trim()
+  .split('\n')
+  .map((line) => JSON.parse(line) as Record<string, unknown>)
+
+
+describe('api-request family schemas', () => {
+  it('covers the same types as the parser fixture', () => {
+    expect(Object.keys(entrySchemas).toSorted((a, b) => a.localeCompare(b))).toEqual(
+      fixtureLines.map((l) => String(l.type)).toSorted((a, b) => a.localeCompare(b))
+    )
+  })
+
+  it.each(API_REQUEST_CASES)(
+    '%s rejects a missing required field',
+    (type, required) => {
+      const line = fixtureLines.find((l) => l.type === type) ?? {}
+      expect(entrySchemas[type].safeParse(line).success).toBe(true)
+      expect(
+        entrySchemas[type].safeParse(without(line, [required])).success
+      ).toBe(false)
+    }
+  )
 })

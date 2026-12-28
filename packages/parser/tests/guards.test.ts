@@ -6,6 +6,7 @@ import {
 } from '../src/generated/guards'
 
 import { parseJsonl } from '../src/parse'
+import { parseLine } from '../src/parse-line'
 
 const NEW_LINES = readFileSync(
   new URL('fixtures/all-known-types.jsonl', import.meta.url),
@@ -13,14 +14,14 @@ const NEW_LINES = readFileSync(
 )
   .split('\n')
   .filter((l) => l !== '')
-  .slice(19)
+  .slice(19, 32)
   .map((l) => JSON.parse(l) as Record<string, unknown> & { type: string })
 const OPTIONAL: Record<string, string[] | undefined> = {
   'session-owner': ['via'],
   'data-flow-records': ['snapshot', 'agentId'],
   'data-flow-incomplete': ['agentId'],
 }
-const without = (o: Record<string, unknown>, keys: string[]) =>
+const without = (o: Record<string, unknown>, keys: readonly string[]) =>
   Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
 const requiredKeys = (o: Record<string, unknown> & { type: string }) =>
   Object.keys(o).filter(
@@ -28,8 +29,8 @@ const requiredKeys = (o: Record<string, unknown> & { type: string }) =>
   )
 
 describe('generated/guards - top level', () => {
-  it('KNOWN_TYPES contains 32 types', () => {
-    expect(KNOWN_TYPES).toHaveLength(32)
+  it('KNOWN_TYPES contains 36 types', () => {
+    expect(KNOWN_TYPES).toHaveLength(36)
     expect(KNOWN_TYPES).toContain('assistant')
     expect(KNOWN_TYPES).toContain('result')
   })
@@ -209,5 +210,41 @@ describe('entry types added in #152', () => {
       expect(r).toMatchObject({ _kind: 'unknown', typeHint: line.type })
       expect(r).toHaveProperty('reason', expect.stringContaining(key))
     }
+  })
+})
+
+const API_REQUEST_CASES = [
+  ['api-request', 'requestDigest', ['account', 'base', 'agentId']],
+  ['api-request-blob', 'hash', ['agentId']],
+  ['api-request-shape', 'shape', ['agentId']],
+  ['api-request-route', 'credential', []],
+] as const
+
+const fixtureLines = readFileSync(
+  new URL('fixtures/all-known-types.jsonl', import.meta.url),
+  'utf8'
+)
+  .trim()
+  .split('\n')
+  .map((line) => JSON.parse(line) as Record<string, unknown>)
+
+
+describe.each(API_REQUEST_CASES)('%s', (type, required, optional) => {
+  const line = fixtureLines.find((l) => l.type === type) ?? {}
+
+  it('parses as known, with and without the optional fields', () => {
+    for (const obj of [line, without(line, optional)]) {
+      expect(parseLine(JSON.stringify(obj), 1)._kind).toBe('known')
+    }
+  })
+
+  it('parses as unknown with a reason when a required field is missing', () => {
+    expect(
+      parseLine(JSON.stringify(without(line, [required])), 1)
+    ).toMatchObject({
+      _kind: 'unknown',
+      typeHint: type,
+      reason: expect.stringContaining(required),
+    })
   })
 })

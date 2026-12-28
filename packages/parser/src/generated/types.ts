@@ -662,6 +662,63 @@ export interface ArtifactAutoreactLedgerEntry {
 }
 
 // ---------------------------------------------------------------------------
+// API request records (object and array fields are typed shallowly)
+// ---------------------------------------------------------------------------
+
+/** `type: "api-request"`. */
+export interface ApiRequestEntry {
+  _kind: 'known'
+  type: 'api-request'
+  sessionId: string
+  id: string
+  timestamp: string
+  version: string
+  querySource: string
+  shapeHash: string
+  requestDigest: string
+  params: Record<string, unknown>
+  thread: Record<string, unknown>
+  echoWireToolInputs: boolean
+  keep: number
+  tail: unknown[]
+  cacheControl: unknown[]
+  account?: string
+  base?: string
+  agentId?: string
+}
+
+/** `type: "api-request-blob"`. */
+export interface ApiRequestBlobEntry {
+  _kind: 'known'
+  type: 'api-request-blob'
+  sessionId: string
+  hash: string
+  message: Record<string, unknown>
+  agentId?: string
+}
+
+/** `type: "api-request-shape"`. */
+export interface ApiRequestShapeEntry {
+  _kind: 'known'
+  type: 'api-request-shape'
+  sessionId: string
+  shapeHash: string
+  timestamp: string
+  version: string
+  shape: Record<string, unknown>
+  agentId?: string
+}
+
+/** `type: "api-request-route"`. */
+export interface ApiRequestRouteEntry {
+  _kind: 'known'
+  type: 'api-request-route'
+  sessionId: string
+  provider: string
+  credential: string
+}
+
+// ---------------------------------------------------------------------------
 // KnownEntry union / fallbacks / ParsedLine
 // ---------------------------------------------------------------------------
 
@@ -686,6 +743,10 @@ export type KnownEntry =
   | FileHistorySnapshotEntry
   | StartedEntry
   | ResultEntry
+  | ApiRequestEntry
+  | ApiRequestBlobEntry
+  | ApiRequestShapeEntry
+  | ApiRequestRouteEntry
   | CostStateEntry
   | AtisLatchEntry
   | SessionOwnerEntry

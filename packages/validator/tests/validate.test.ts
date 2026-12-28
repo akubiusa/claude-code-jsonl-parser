@@ -122,10 +122,36 @@ describe('entry types added in #152', () => {
     )
       .split('\n')
       .filter((l) => l !== '')
-      .slice(19)
+      .slice(19, 32)
     expect(lines).toHaveLength(13)
     for (const line of lines) {
       expect(validateLine(JSON.parse(line))).toEqual([])
     }
+  })
+})
+
+const API_REQUEST_CASES = [
+  ['api-request', 'requestDigest', ['account', 'base', 'agentId']],
+  ['api-request-blob', 'hash', ['agentId']],
+  ['api-request-shape', 'shape', ['agentId']],
+  ['api-request-route', 'credential', []],
+] as const
+
+const fixtureLines = readFileSync(
+  new URL('../../parser/tests/fixtures/all-known-types.jsonl', import.meta.url),
+  'utf8'
+)
+  .trim()
+  .split('\n')
+  .map((line) => JSON.parse(line) as Record<string, unknown>)
+
+const without = (o: Record<string, unknown>, keys: readonly string[]) =>
+  Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
+
+describe.each(API_REQUEST_CASES)('validateLine: %s', (type, _, optional) => {
+  it('has no findings, with and without the optional fields', () => {
+    const line = fixtureLines.find((l) => l.type === type) ?? {}
+    expect(validateLine(line)).toEqual([])
+    expect(validateLine(without(line, optional))).toEqual([])
   })
 })
