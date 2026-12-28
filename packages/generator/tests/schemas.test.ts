@@ -1,6 +1,26 @@
-import { describe, it, expect } from 'vitest'
-import { entrySchemas, knownTypeSchema } from '../src/schemas'
 import { readFileSync } from 'node:fs'
+import { describe, it, expect } from 'vitest'
+import { entrySchemas, knownTypeSchema, KNOWN_TYPES } from '../src/schemas'
+
+const NEW_LINES = readFileSync(
+  new URL('../../parser/tests/fixtures/all-known-types.jsonl', import.meta.url),
+  'utf8'
+)
+  .split('\n')
+  .filter((l) => l !== '')
+  .slice(19, 32)
+  .map((l) => JSON.parse(l) as Record<string, unknown> & { type: string })
+const OPTIONAL: Record<string, string[] | undefined> = {
+  'session-owner': ['via'],
+  'data-flow-records': ['snapshot', 'agentId'],
+  'data-flow-incomplete': ['agentId'],
+}
+const without = (o: Record<string, unknown>, keys: readonly string[]) =>
+  Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
+const requiredKeys = (o: Record<string, unknown> & { type: string }) =>
+  Object.keys(o).filter(
+    (k) => k !== 'type' && !OPTIONAL[o.type]?.includes(k)
+  )
 
 describe('public zod schemas', () => {
   it('the mode schema accepts a valid line and rejects a missing field', () => {
@@ -36,6 +56,26 @@ describe('public zod schemas', () => {
   })
 })
 
+describe('entry types added in #152', () => {
+  it('has 36 known types', () => {
+    expect(KNOWN_TYPES).toHaveLength(36)
+  })
+
+  it.each(NEW_LINES)('$type: declares every field', (line) => {
+    const schema = entrySchemas[line.type as keyof typeof entrySchemas]
+    expect(Object.keys(schema.shape).toSorted((a, b) => a.localeCompare(b))).toEqual(
+      Object.keys(line).toSorted((a, b) => a.localeCompare(b))
+    )
+    expect(schema.safeParse(line).success).toBe(true)
+    expect(
+      schema.safeParse(without(line, OPTIONAL[line.type] ?? [])).success
+    ).toBe(true)
+    for (const key of requiredKeys(line)) {
+      expect(schema.safeParse(without(line, [key])).success).toBe(false)
+    }
+  })
+})
+
 const API_REQUEST_CASES = [
   ['api-request', 'requestDigest', ['account', 'base', 'agentId']],
   ['api-request-blob', 'hash', ['agentId']],
@@ -51,17 +91,11 @@ const fixtureLines = readFileSync(
   .split('\n')
   .map((line) => JSON.parse(line) as Record<string, unknown>)
 
-const without = (o: Record<string, unknown>, keys: readonly string[]) =>
-  Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
 
 describe('api-request family schemas', () => {
   it('covers the same types as the parser fixture', () => {
-    expect(
-      Object.keys(entrySchemas).toSorted((a, b) => a.localeCompare(b))
-    ).toEqual(
-      fixtureLines
-        .map((l) => String(l.type))
-        .toSorted((a, b) => a.localeCompare(b))
+    expect(Object.keys(entrySchemas).toSorted((a, b) => a.localeCompare(b))).toEqual(
+      fixtureLines.map((l) => String(l.type)).toSorted((a, b) => a.localeCompare(b))
     )
   })
 

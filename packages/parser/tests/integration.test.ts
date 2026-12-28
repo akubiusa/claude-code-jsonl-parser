@@ -7,11 +7,11 @@ import { KNOWN_TYPES } from '../src/generated/guards'
 const FIX = path.join(fileURLToPath(new URL('.', import.meta.url)), 'fixtures')
 
 describe('integration: fixtures', () => {
-  it('parses all 23 lines of all-known-types.jsonl as KnownEntry', async () => {
+  it('parses all 36 lines of all-known-types.jsonl as KnownEntry', async () => {
     const r = await parseJsonlFile(path.join(FIX, 'all-known-types.jsonl'))
     expect(r.isOk).toBe(true)
     if (!r.isOk) return
-    expect(r.value).toHaveLength(23)
+    expect(r.value).toHaveLength(36)
     const kinds = new Set(r.value.map((l) => (l._kind === 'known' ? l.type : l._kind)))
     for (const t of KNOWN_TYPES) {
       expect(kinds.has(t)).toBe(true)

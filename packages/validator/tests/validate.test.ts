@@ -97,6 +97,25 @@ it('detects every finding kind from regressions.jsonl', () => {
   expect(kinds.has('schema-mismatch')).toBe(true)
 })
 
+describe('entry types added in #152', () => {
+  it('reports no finding for the fixture lines', () => {
+    const lines = readFileSync(
+      new URL(
+        '../../parser/tests/fixtures/all-known-types.jsonl',
+        import.meta.url
+      ),
+      'utf8'
+    )
+      .split('\n')
+      .filter((l) => l !== '')
+      .slice(19, 32)
+    expect(lines).toHaveLength(13)
+    for (const line of lines) {
+      expect(validateLine(JSON.parse(line))).toEqual([])
+    }
+  })
+})
+
 const API_REQUEST_CASES = [
   ['api-request', 'requestDigest', ['account', 'base', 'agentId']],
   ['api-request-blob', 'hash', ['agentId']],

@@ -147,6 +147,102 @@ const result = z.object({
   }),
 })
 
+const costState = z.object({
+  type: z.literal('cost-state'),
+  sessionId: z.string(),
+  totalCostUSD: z.number(),
+  totalAPIDuration: z.number(),
+  totalAPIDurationWithoutRetries: z.number(),
+  totalToolDuration: z.number(),
+  totalLinesAdded: z.number(),
+  totalLinesRemoved: z.number(),
+  totalDuration: z.number(),
+  startTime: z.number(),
+  modelUsage: z.object({}).loose(),
+  hasUnknownModelCost: z.boolean(),
+})
+const atisLatch = z.object({
+  type: z.literal('atis-latch'),
+  atis: z.string(),
+  sessionId: z.string(),
+})
+const sessionOwner = z.object({
+  type: z.literal('session-owner'),
+  accountUuid: z.string(),
+  organizationUuid: z.string(),
+  via: z.string().optional(),
+  sessionId: z.string(),
+})
+const callStarted = z.object({
+  type: z.literal('call-started'),
+  sessionId: z.string(),
+  timestamp: z.string(),
+  toolUseId: z.string(),
+  name: z.string(),
+  input: z.object({}).loose(),
+  promptUuid: z.string(),
+  lastRowUuid: z.string(),
+})
+const dataFlowRecords = z.object({
+  type: z.literal('data-flow-records'),
+  v: z.number(),
+  sessionId: z.string(),
+  records: z.array(z.unknown()),
+  snapshot: z.boolean().optional(),
+  agentId: z.string().optional(),
+})
+const dataFlowIncomplete = z.object({
+  type: z.literal('data-flow-incomplete'),
+  v: z.number(),
+  sessionId: z.string(),
+  codes: z.array(z.unknown()),
+  agentId: z.string().optional(),
+})
+const toolsUsed = z.object({
+  type: z.literal('tools-used'),
+  tools: z.array(z.unknown()),
+  sessionId: z.string(),
+})
+const fileHistoryDelta = z.object({
+  type: z.literal('file-history-delta'),
+  messageId: z.string(),
+  snapshotMessageId: z.string(),
+  trackingPath: z.string(),
+  backup: z.object({}).loose(),
+  timestamp: z.string(),
+})
+const forkContextRef = z.object({
+  type: z.literal('fork-context-ref'),
+  agentId: z.string(),
+  parentSessionId: z.string(),
+  parentLastUuid: z.string(),
+  contextLength: z.number(),
+})
+const derivedFrom = z.object({
+  type: z.literal('derived-from'),
+  v: z.number(),
+  sessionId: z.string(),
+  sessions: z.array(z.unknown()),
+})
+const continuedIn = z.object({
+  type: z.literal('continued-in'),
+  timestamp: z.string(),
+  sessionId: z.string(),
+  continuedInSessionId: z.string(),
+})
+const declinedCall = z.object({
+  type: z.literal('declined-call'),
+  sessionId: z.string(),
+  call: z.object({}).loose(),
+})
+const artifactAutoreactLedger = z.object({
+  type: z.literal('artifact-autoreact-ledger'),
+  v: z.number(),
+  sessionId: z.string(),
+  accountUuid: z.string(),
+  artifacts: z.object({}).loose(),
+})
+
 const apiRequest = z.object({
   type: z.literal('api-request'),
   sessionId: z.string(),
@@ -186,6 +282,19 @@ export const entrySchemas = {
   'frame-link': frameLink,
   'file-history-snapshot': fileHistorySnapshot,
   started, result,
+  'cost-state': costState,
+  'atis-latch': atisLatch,
+  'session-owner': sessionOwner,
+  'call-started': callStarted,
+  'data-flow-records': dataFlowRecords,
+  'data-flow-incomplete': dataFlowIncomplete,
+  'tools-used': toolsUsed,
+  'file-history-delta': fileHistoryDelta,
+  'fork-context-ref': forkContextRef,
+  'derived-from': derivedFrom,
+  'continued-in': continuedIn,
+  'declined-call': declinedCall,
+  'artifact-autoreact-ledger': artifactAutoreactLedger,
   'api-request': apiRequest,
   'api-request-blob': apiRequestBlob,
   'api-request-shape': apiRequestShape,
