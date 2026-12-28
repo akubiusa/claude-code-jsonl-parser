@@ -31,6 +31,7 @@
   },
   "dependencies": {
     "claude-code-jsonl-generator": "workspace:*",
+    "claude-code-jsonl-parser": "workspace:*",
     "zod": "4.6.7"
   }
 }

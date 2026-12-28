@@ -57,3 +57,18 @@ it('skips directory loops and links outside the corpus', async () => {
     await rm(root, { recursive: true, force: true })
   }
 })
+
+it('reads a line containing raw U+2028 / U+2029 as one line', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'gen-sep-'))
+  try {
+    await writeFile(
+      path.join(root, 'a.jsonl'),
+      `${JSON.stringify({ type: 'x', v: 'a\u2028b\u2029c' })}\n`
+    )
+    const result = await scanCorpus(root)
+    expect(result.totalLines).toBe(1)
+    expect(result.malformedLines).toBe(0)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

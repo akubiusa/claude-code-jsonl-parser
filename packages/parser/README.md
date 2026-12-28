@@ -44,8 +44,11 @@ A line with a JSON syntax error or an unknown shape does not cause an exception:
 | `parseJsonlLines(text)` | Parses a whole string with a synchronous line-by-line iterator |
 | `parseJsonlFile(path)` | Reads and parses a whole file at once (`ResultAsync<ParsedLine[], FileReadError>`) |
 | `parseJsonlFileStream(path)` | Parses a file line by line with an asynchronous iterator (constant memory); a read failure is thrown as a `FileReadError` during iteration |
+| `readJsonlRawLines(path)` | Iterates the raw lines of a file without parsing, blank lines included; a read failure is thrown as the original Node error |
 
-Blank lines are skipped and do not count towards line numbers.
+The file APIs split lines on `\n` (or `\r\n`) only, so U+2028 and U+2029 inside a JSON string stay part of the line.
+
+The parsing APIs skip blank lines, which do not count towards line numbers.
 For large log files (tens of MB or more), `parseJsonlFileStream` keeps memory usage down because it does not hold every line in an array.
 
 ```ts

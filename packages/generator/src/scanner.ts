@@ -1,6 +1,5 @@
 import { readdir } from 'node:fs/promises'
-import { createReadStream } from 'node:fs'
-import { createInterface } from 'node:readline'
+import { readJsonlRawLines } from 'claude-code-jsonl-parser'
 import path from 'node:path'
 
 /** Scan result. */
@@ -52,11 +51,7 @@ export async function scanCorpus(
 
   const files = await collectJsonlFiles(corpusDir)
   for (const file of files) {
-    const rl = createInterface({
-      input: createReadStream(file, { encoding: 'utf8' }),
-      crlfDelay: Infinity,
-    })
-    for await (const raw of rl) {
+    for await (const raw of readJsonlRawLines(file)) {
       if (raw.trim() === '') continue
       let obj: unknown
       try {

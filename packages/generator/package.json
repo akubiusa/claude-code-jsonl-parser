@@ -30,6 +30,7 @@
     "lint": "tsc -p tsconfig.test.json"
   },
   "dependencies": {
+    "claude-code-jsonl-parser": "workspace:*",
     "zod": "4.6.7"
   }
 }

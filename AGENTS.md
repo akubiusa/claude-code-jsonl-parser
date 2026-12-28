@@ -15,8 +15,8 @@ Guidance for AI coding agents and contributors. `CLAUDE.md` imports this file, a
 TypeScript monorepo (pnpm workspaces, ESM) for handling [Claude Code](https://claude.com/claude-code) JSONL conversation logs (`~/.claude/projects/**/*.jsonl`) in a type-safe way. Three npm packages share one version, which semantic-release bumps:
 
 - `packages/parser` (`claude-code-jsonl-parser`): zero-dependency parser. A line is classified as `known`, `unknown` or `error` and parsing never throws on malformed input. File I/O failures are separate: `parseJsonlFile()` returns them as a `ResultAsync` error, and the `parseJsonlFileStream()` iterator throws a `FileReadError` (a plain object, not an `Error`).
-- `packages/generator` (`claude-code-jsonl-generator`): CLI and library that scan a JSONL corpus, infer field shapes, and emit TypeScript interfaces and guard source. Also exports the zod schemas of the known entry types. Depends on `zod`.
-- `packages/validator` (`claude-code-jsonl-validator`): CLI and library that check a corpus against those zod schemas and report schema mismatches, unknown types and unknown fields. Depends on the generator and `zod`.
+- `packages/generator` (`claude-code-jsonl-generator`): CLI and library that scan a JSONL corpus, infer field shapes, and emit TypeScript interfaces and guard source. Also exports the zod schemas of the known entry types. Depends on the parser and `zod`.
+- `packages/validator` (`claude-code-jsonl-validator`): CLI and library that check a corpus against those zod schemas and report schema mismatches, unknown types and unknown fields. Depends on the parser, the generator and `zod`.
 
 ## Commands
 
@@ -25,8 +25,8 @@ Run from the repository root. Node.js and pnpm versions are pinned in `.node-ver
 ```bash
 pnpm install                  # install dependencies
 pnpm -r build                 # build all packages (tsdown, ESM + CJS)
-pnpm test                     # vitest run (all packages; the generator is resolved from source, no build needed)
-pnpm lint                     # build the generator, then tsc per package, then eslint .
+pnpm test                     # vitest run (all packages; the parser and generator are resolved from source, no build needed)
+pnpm lint                     # build the parser and generator, then tsc per package, then eslint .
 pnpm fix                      # eslint . --fix
 pnpm check:generated-sync     # local only, needs `pnpm -r build` first
 ```
@@ -35,7 +35,7 @@ CI (`.github/workflows/ci.yml`) runs lint and tests through the reusable workflo
 
 ## Structure
 
-- `packages/parser/src`: `parse.ts` (public parse API), `parse-line.ts` (one line to `ParsedLine`), `result.ts` (`Result` / `ResultAsync`), `errors.ts` (`FileReadError`), `generated/types.ts` and `generated/guards.ts` (entry types and guards), `index.ts` (public exports).
+- `packages/parser/src`: `parse.ts` (public parse API), `parse-line.ts` (one line to `ParsedLine`), `read-lines.ts` (`readJsonlRawLines`, the only place that splits files into lines; also used by the generator and validator), `result.ts` (`Result` / `ResultAsync`), `errors.ts` (`FileReadError`), `generated/types.ts` and `generated/guards.ts` (entry types and guards), `index.ts` (public exports).
 - `packages/generator/src`: `scanner.ts` (corpus scan), `infer.ts` (shape inference), `emit-types.ts` and `emit-guards.ts` (source emitters), `schemas.ts` (zod schemas for the known entry types), `cli.ts`.
 - `packages/validator/src`: `validate.ts` (per-line validation and aggregation), `cli.ts`.
 - `scripts/`: `check-dts-no-zod.mjs`, `check-generated-sync.mjs`, `check-pr-language.mjs`.
