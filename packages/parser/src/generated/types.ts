@@ -36,6 +36,164 @@ export interface EntryBase {
   slug?: string
   sessionKind?: string
   session_id?: string
+  dataFlowOn?: boolean
+  toolLimits?: ToolLimits
+}
+
+// ---------------------------------------------------------------------------
+// Nested objects of entry fields
+// ---------------------------------------------------------------------------
+
+/** `toolLimits`: tools offered to or withheld from the session. */
+export interface ToolLimits {
+  tools?: string[]
+  disallowedTools?: string[]
+}
+
+/** `apiErrorParams.rate_limit_info`. */
+export interface RateLimitInfo {
+  status: string
+  rateLimitType: string
+  overageStatus: string
+  overageDisabledReason: string
+  isUsingOverage: boolean
+  resetsAt: number
+}
+
+/** `assistant.quotaLimits`. */
+export interface QuotaLimits extends RateLimitInfo {
+  unifiedRateLimitFallbackAvailable: boolean
+  upgradePaths?: string[]
+  lowPriorityOffer?: string
+  lowPriorityMaxWaitSeconds?: number
+  lowPriorityRetryAfterSeconds?: number
+}
+
+/** `assistant.apiErrorParams`. */
+export interface ApiErrorParams {
+  plan_limit_line?: string
+  rate_limit_info: RateLimitInfo
+}
+
+/** Element of `assistant.message.input_transformations`. */
+export interface InputTransformation {
+  path: string
+  reason: string
+  type: string
+}
+
+/** Element of `attachment.rendered` / `attachment.renderedInHumanTurn`. */
+export interface RenderedContent {
+  content: string
+}
+
+/** `system.commandRun`. */
+export interface CommandRun {
+  command: string
+  args: string
+}
+
+/** `user.turnPosition`. */
+export interface TurnPosition {
+  turnIndex: number
+  promptIndex: number
+}
+
+/** `user.invokedSkill`. */
+export interface InvokedSkill {
+  name: string
+  path: string
+}
+
+/** `user.permissionDecision`. */
+export interface PermissionDecision {
+  decision: string
+  source: string
+  reasonType?: string
+  reasonCode?: string
+  ruleSource?: string
+  grantScope?: string
+  circuitBreaker?: string
+  classifierCategory?: string
+  hookFraming?: { lead: string }
+  textBesideOwnRows?: boolean
+}
+
+/** `user.executedInput`. */
+export interface ExecutedInput {
+  sources: string[]
+}
+
+/** `user.serverClassifierContext`. */
+export interface ServerClassifierContext {
+  request: string
+  context: {
+    live_cwd: string
+    platform: string
+    git_state: Record<string, unknown>
+  }
+}
+
+/** `user.toolResultFileRefusal`. */
+export interface ToolResultFileRefusal {
+  reason: string
+  matches?: number
+}
+
+/** `user.notificationsRead`. */
+export interface NotificationsRead {
+  session: string
+  link: string
+  messages: unknown[]
+  onlyAutomated?: boolean
+}
+
+/** `user.toolResultRemedy`. */
+export interface ToolResultRemedy {
+  kind: string
+  long_sleep?: boolean
+  removal_risk?: string
+  tool?: string
+}
+
+/** `user.toolRefusal`. */
+export interface ToolRefusal {
+  advice?: string
+  lead?: string
+  only_names_call?: boolean
+}
+
+/** `user.hookFeedback`. */
+export interface HookFeedback {
+  event: string
+  text_at: number
+}
+
+/** `user.reportPointer`. */
+export interface ReportPointer {
+  flagged: boolean
+  note: string
+}
+
+/** Element of `user.textAuthors`. */
+export interface TextAuthor {
+  author: string
+  sum: string
+  block: number
+  from: number
+  to: number
+}
+
+/** Element of `user.toolResultParts`. */
+export interface ToolResultPart {
+  kind: string
+  length: number
+}
+
+/** `user.toolDenialNote`. */
+export interface ToolDenialNote {
+  rejection: string
+  text: string
 }
 
 // ---------------------------------------------------------------------------
@@ -56,6 +214,32 @@ export interface AssistantEntry extends EntryBase {
   attributionPlugin?: string
   attributionMcpServer?: string
   attributionMcpTool?: string
+  thinkingDurationMs?: number
+  thinkingDisplay?: string
+  apiBlockIndex?: number
+  requestRef?: string
+  requestedModel?: string
+  promptCacheRequested?: string
+  advisorModel?: string
+  effort?: string
+  perTurnEffort?: string
+  madeBy?: string
+  toolInputStreamMs?: number
+  /** Keyed by tool use id. */
+  wireToolInputs?: Record<string, Record<string, unknown>>
+  staysIfReplyIsCut?: boolean
+  serverClassifierRequest?: string
+  /** Keyed by tool use id. */
+  wireIngestContext?: Record<string, { cwd: string }>
+  apiError?: string
+  apiErrorParams?: ApiErrorParams
+  quotaLimits?: QuotaLimits
+  apiErrorType?: string
+  failedResponseHadNoToolCall?: boolean
+  closesQuietTurn?: boolean
+  supersedesLimitRefusals?: string[]
+  requestSessionId?: string
+  monitorCallRenamed?: boolean
 }
 
 /** `user.origin`: kind of origin and accompanying information. */
@@ -63,6 +247,21 @@ export interface UserOrigin {
   kind: string
   from?: string
   senderTaskId?: string
+  producer?: string
+  runId?: string
+  body?: string
+  name?: string
+  handback?: boolean
+  handbackReportText?: string
+  handbackToolUseId?: string
+  failure?: { details: string; message: string }
+  fromMode?: string
+  msg_id?: string
+  hopChain?: string[]
+  fullHopChain?: string[]
+  verifiedLocal?: boolean
+  verifiedPeerPid?: number
+  verifiedPeerProcStart?: string
 }
 
 /** `type: "user"`: wraps user input / tool results. */
@@ -86,6 +285,57 @@ export interface UserEntry extends EntryBase {
   toolUseResult?: unknown
   toolDenialKind?: string
   toolEndsTurn?: boolean
+  rowSource?: string
+  turnOrigin?: string
+  turnPromptId?: string
+  turnPosition?: TurnPosition
+  turnCompanion?: boolean
+  invokedSkill?: InvokedSkill
+  toolResultScreened?: boolean
+  permissionDecision?: PermissionDecision
+  mcpCallNotReadOnly?: string
+  sandboxed?: boolean
+  executedInput?: ExecutedInput
+  sentAtMs?: number
+  queueSkipAttachments?: boolean
+  toolResultFileRefusal?: ToolResultFileRefusal
+  serverClassifierContext?: ServerClassifierContext
+  toolResultWriteKind?: string
+  queueSkipSlashCommands?: boolean
+  queueTranscriptOnly?: boolean
+  notificationsRead?: NotificationsRead
+  toolResultRemedy?: ToolResultRemedy
+  usageLimitNote?: string
+  summarizedTurnPromptUuids?: string[]
+  toolCallEnded?: string
+  hookText?: boolean
+  hookTextLead?: string
+  toolResultParts?: ToolResultPart[]
+  ownNote?: boolean
+  wakeupSource?: string
+  scheduledTaskId?: string
+  scheduledFireId?: string
+  wakeupText?: string
+  toolRefusal?: ToolRefusal
+  toolDenialBeforeRun?: boolean
+  toolInputInvalid?: boolean
+  ownNoteText?: string
+  hookFeedback?: HookFeedback
+  toolDenialAskedLater?: boolean
+  toolDenialByPerson?: boolean
+  reportPointer?: ReportPointer
+  toolResultForClaude?: string[]
+  toolResultTypedCommand?: string
+  brief?: string
+  joinedNoticeLengths?: number[]
+  joinedNoticeOwn?: boolean[]
+  joinedNoticeRunIds?: (string | null)[]
+  textAuthors?: TextAuthor[]
+  interruptedBySystem?: boolean
+  userFeedback?: string
+  feedbackTyped?: boolean
+  holdsPersonsWords?: boolean
+  toolDenialNote?: ToolDenialNote
 }
 
 /** `type: "attachment"`: attached data. */
@@ -93,6 +343,11 @@ export interface AttachmentEntry extends EntryBase {
   _kind: 'known'
   type: 'attachment'
   attachment: Record<string, unknown>
+  rendered?: RenderedContent[]
+  renderedRole?: string
+  renderedBesideToolResult?: boolean
+  renderedInHumanTurn?: RenderedContent[]
+  placement?: string
 }
 
 /** `type: "system"`: system event (refined by `subtype`). */
@@ -121,6 +376,13 @@ export interface SystemEntry extends EntryBase {
   maxRetries?: number
   retryAttempt?: number
   retryInMs?: number
+  failedHookErrorIndexes?: number[]
+  taskId?: string
+  cron?: string
+  prompt?: string
+  taskKind?: string
+  cronKind?: string
+  commandRun?: CommandRun
 }
 
 // ---------------------------------------------------------------------------
@@ -182,6 +444,7 @@ export interface LastPromptEntry {
   leafUuid: string
   sessionId: string
   lastPrompt?: string
+  explicit?: boolean
 }
 
 /** `type: "worktree-state"`: `worktreeSession` is an object or null. */
@@ -199,6 +462,8 @@ export interface BridgeSessionEntry {
   bridgeSessionId: string
   lastSequenceNum: number
   sessionId: string
+  ownerAccountUuid?: string
+  ownerOrganizationUuid?: string
 }
 
 /** `type: "queue-operation"`: `content` is optional. */
@@ -209,6 +474,10 @@ export interface QueueOperationEntry {
   sessionId: string
   timestamp: string
   content?: unknown
+  reason?: string
+  commandUuid?: string
+  deliveryId?: string
+  stoppedTaskId?: string
 }
 
 /** `type: "pr-link"`。 */
@@ -462,6 +731,7 @@ export interface TextBlock {
   _kind: 'known'
   type: 'text'
   text: string
+  citations?: unknown
 }
 
 /** `{ type: "thinking", thinking, signature }`。 */
@@ -493,6 +763,17 @@ export interface ImageBlock {
   }
 }
 
+/** `{ type: "document", source }` inside a tool_result. */
+export interface DocumentBlock {
+  _kind: 'known'
+  type: 'document'
+  source: {
+    type: string
+    media_type: string
+    data: string
+  }
+}
+
 /** `{ type: "tool_reference", tool_name }` inside a tool_result. */
 export interface ToolReferenceBlock {
   _kind: 'known'
@@ -504,6 +785,7 @@ export interface ToolReferenceBlock {
 export type ToolResultContentBlock =
   | TextBlock
   | ImageBlock
+  | DocumentBlock
   | ToolReferenceBlock
   | UnknownContentBlock
 
@@ -555,6 +837,7 @@ export interface AssistantMessage {
   diagnostics?: unknown
   container?: unknown
   context_management?: unknown
+  input_transformations?: InputTransformation[]
 }
 
 /** User message. `content` is a string or an array. */

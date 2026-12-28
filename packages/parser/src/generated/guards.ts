@@ -472,13 +472,20 @@ function isThinkingBlock(v: Record<string, unknown>): boolean {
 function isToolUseBlock(v: Record<string, unknown>): boolean {
   return v.type === 'tool_use' && isString(v.id) && isString(v.name) && 'input' in v
 }
-function isImageBlock(v: Record<string, unknown>): boolean {
+/** Whether `source` is a `{ type, media_type, data }` payload, as on image and document blocks. */
+function hasDataSource(v: Record<string, unknown>): boolean {
   return (
-    v.type === 'image' && isObject(v.source) &&
+    isObject(v.source) &&
     isString(v.source.type) &&
-    isString((v.source as Record<string, unknown>).media_type) &&
-    isString((v.source as Record<string, unknown>).data)
+    isString(v.source.media_type) &&
+    isString(v.source.data)
   )
+}
+function isImageBlock(v: Record<string, unknown>): boolean {
+  return v.type === 'image' && hasDataSource(v)
+}
+function isDocumentBlock(v: Record<string, unknown>): boolean {
+  return v.type === 'document' && hasDataSource(v)
 }
 function isToolReferenceBlock(v: Record<string, unknown>): boolean {
   return v.type === 'tool_reference' && isString(v.tool_name)
@@ -492,7 +499,12 @@ function normalizeToolResultContent(
   if (!Array.isArray(content)) return [unknownBlock(content)]
   return content.map((el): ToolResultContentBlock => {
     if (!isObject(el)) return unknownBlock(el)
-    if (isTextBlock(el) || isImageBlock(el) || isToolReferenceBlock(el)) {
+    if (
+      isTextBlock(el) ||
+      isImageBlock(el) ||
+      isDocumentBlock(el) ||
+      isToolReferenceBlock(el)
+    ) {
       return { ...el, _kind: 'known' } as unknown as ToolResultContentBlock
     }
     return unknownBlock(el)
