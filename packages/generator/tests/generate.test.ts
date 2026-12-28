@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest'
 import ts from 'typescript'
 import { runInNewContext } from 'node:vm'
 import { generateFiles } from '../src/generate'
+import { inferShape } from '../src/infer'
+
+const shapes = (entries: [string, Record<string, unknown>[]][]) =>
+  new Map(entries.map(([type, samples]) => [type, inferShape(samples)]))
 
 describe('generated files', () => {
   it('type-checks and preserves unusual keys, discriminators, and literals', () => {
     const type = 'foo.bar\n\\\'"'
     const value = 'line one\nline two\\n\'"\u2028\u2029'
     const sample = { type, 'x-y': value, 'quote\'\\\n': 1, optional: true }
-    const samples = new Map([[type, [sample]], ['__proto__', [{ type: '__proto__', normal: 'yes' }]], ['123', [{ type: '123' }]]])
+    const samples = shapes([[type, [sample]], ['__proto__', [{ type: '__proto__', normal: 'yes' }]], ['123', [{ type: '123' }]]])
     const files = generateFiles(samples)
     const options: ts.CompilerOptions = { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, types: [] }
     const host = ts.createCompilerHost(options)
@@ -30,8 +34,8 @@ describe('generated files', () => {
   }, 60_000)
 
   it('rejects colliding names and reserved fields', () => {
-    expect(() => generateFiles(new Map([['foo-bar', [{ type: 'foo-bar' }]], ['foo_bar', [{ type: 'foo_bar' }]]]))).toThrow(/collision/)
-    expect(() => generateFiles(new Map([['object', [{ type: 'object' }]]]))).toThrow(/helper/)
-    expect(() => generateFiles(new Map([['example', [{ type: 'example', _kind: 'value' }]]]))).toThrow(/_kind/)
+    expect(() => generateFiles(shapes([['foo-bar', [{ type: 'foo-bar' }]], ['foo_bar', [{ type: 'foo_bar' }]]]))).toThrow(/collision/)
+    expect(() => generateFiles(shapes([['object', [{ type: 'object' }]]]))).toThrow(/helper/)
+    expect(() => generateFiles(shapes([['example', [{ type: 'example', _kind: 'value' }]]]))).toThrow(/_kind/)
   })
 })

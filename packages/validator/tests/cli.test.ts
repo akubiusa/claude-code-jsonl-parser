@@ -19,7 +19,7 @@ it('validates a line containing raw U+2028 as one line', async () => {
     process.argv = ['node', 'cli', root]
     await import('../src/cli')
     await vi.waitFor(() => {
-      expect(log).toHaveBeenCalledWith('\n[x] 1 finding(s)')
+      expect(log).toHaveBeenCalledWith('[x] 1 finding(s)')
       expect(exit).toHaveBeenCalledWith(1)
     })
   } finally {

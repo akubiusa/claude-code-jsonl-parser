@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { readJsonlRawLines } from 'claude-code-jsonl-parser'
 import { collectJsonl } from './collect-jsonl'
-import { validateLine, aggregateReport, hasFindings, type Finding } from './validate'
+import { addToSummary, formatSummary, type Summary } from './summary'
+import { validateLine } from './validate'
 
 async function main(): Promise<void> {
   const corpus = process.argv[2]
@@ -10,7 +11,7 @@ async function main(): Promise<void> {
     process.exit(2)
   }
 
-  const findings: Finding[] = []
+  const summary: Summary = new Map()
   const files = await collectJsonl(corpus)
   for (const file of files) {
     for await (const raw of readJsonlRawLines(file)) {
@@ -21,22 +22,13 @@ async function main(): Promise<void> {
       } catch {
         continue // Syntax errors are the parser's concern; ignore them here
       }
-      findings.push(...validateLine(obj))
+      addToSummary(summary, validateLine(obj))
     }
   }
 
-  const report = aggregateReport(findings)
-  const sortedReport = [...report].toSorted(([a], [b]) => a.localeCompare(b))
-  for (const [type, bucket] of sortedReport) {
-    console.log(`\n[${type}] ${bucket.length} finding(s)`)
-    const byKind = new Map<string, number>()
-    for (const f of bucket) byKind.set(f.kind, (byKind.get(f.kind) ?? 0) + 1)
-    for (const [kind, n] of byKind) console.log(`  ${kind}: ${n}`)
-    // Show a few representative messages
-    for (const f of bucket.slice(0, 5)) console.log(`    - ${f.message}`)
-  }
+  for (const line of formatSummary(summary)) console.log(line)
 
-  if (hasFindings(report)) {
+  if (summary.size > 0) {
     console.error('\nRegression detected. See findings above.')
     process.exit(1)
   }

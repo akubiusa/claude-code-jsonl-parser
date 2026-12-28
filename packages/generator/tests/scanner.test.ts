@@ -3,6 +3,7 @@ import { mkdtemp, writeFile, mkdir, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { scanCorpus } from '../src/scanner'
+import { generateFiles } from '../src/generate'
 
 let dir: string
 beforeAll(async () => {
@@ -68,6 +69,38 @@ it('reads a line containing raw U+2028 / U+2029 as one line', async () => {
     const result = await scanCorpus(root)
     expect(result.totalLines).toBe(1)
     expect(result.malformedLines).toBe(0)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+it('infers shapes from every line, beyond the sample cap', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'gen-cap-'))
+  try {
+    await writeFile(
+      path.join(root, 'a.jsonl'),
+      '{"type":"t","gone":1,"mixed":1}\n{"type":"t","late":1,"mixed":null}\n'
+    )
+    const result = await scanCorpus(root, 1)
+    const fields = result.shapesByType.get('t')?.fields
+    expect(result.samplesByType.get('t')?.length).toBe(1)
+    expect(fields?.get('late')?.required).toBe(false)
+    expect(fields?.get('gone')?.required).toBe(false)
+    expect(fields?.get('mixed')?.kinds).toEqual(new Set(['number', 'null']))
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+it('declares a field first seen after the default cap', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'gen-late-'))
+  try {
+    await writeFile(
+      path.join(root, 'a.jsonl'),
+      '{"type":"t"}\n'.repeat(5000) + '{"type":"t","extra":1}\n'
+    )
+    const { shapesByType } = await scanCorpus(root)
+    expect(generateFiles(shapesByType).typesOut).toContain('extra?: number')
   } finally {
     await rm(root, { recursive: true, force: true })
   }

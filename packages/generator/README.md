@@ -37,11 +37,10 @@ In this repository, `scripts/check-generated-sync.mjs` checks locally that the f
 ## 📖 Programmatic use (advanced)
 
 ```ts
-import { scanCorpus, inferShape, emitInterface, emitGuardFunction } from 'claude-code-jsonl-generator'
+import { scanCorpus, emitInterface, emitGuardFunction } from 'claude-code-jsonl-generator'
 
 const scan = await scanCorpus('/path/to/jsonl-corpus')
-for (const [type, samples] of scan.samplesByType) {
-  const shape = inferShape(samples)
+for (const [type, shape] of scan.shapesByType) {
   console.log(emitInterface(`${type}Entry`, type, shape))
   console.log(emitGuardFunction(`is${type}`, type, shape))
 }
@@ -49,7 +48,7 @@ for (const [type, samples] of scan.samplesByType) {
 
 | Export | Purpose |
 | --- | --- |
-| `scanCorpus(dir, maxSamplesPerType?)` | Scans a directory recursively and collects samples per `type` (at most 5000 per type by default) |
+| `scanCorpus(dir, maxSamplesPerType?)` | Scans a directory recursively and returns, per `type`, the collected samples (`samplesByType`, at most 5000 per type by default) and the shape inferred from every line (`shapesByType`) |
 | `inferShape(samples, options?)` | Infers the field shapes (`Shape`) from a set of samples; `jsonKind(value)` returns the kind of one JSON value |
 | `entrySchemas` / `knownTypeSchema` / `KNOWN_TYPES` | zod schemas of the known types (used by the validator) |
 | `emitInterface(name, type, shape)` | Generates the source of a TypeScript `interface` from an inferred shape |
