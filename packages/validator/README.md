@@ -26,16 +26,16 @@ Lines with a JSON syntax error are ignored, because they are the parser's concer
 Running it without a directory prints a usage message and exits with code 2.
 
 - No regressions: prints `No regressions. All lines match known schemas.` and exits with `0`
-- Regressions found: prints the number of findings, the kinds and up to 5 sample messages per `type`, then exits with `1`
+- Regressions found: prints the number of findings per `type` and one line per distinct kind and field with its count, then exits with `1`
 
 A finding has one of four kinds: `no-type` (not an object, or no string `type`), `unknown-type` (no schema for the type), `schema-mismatch` (a required field is missing or has the wrong type), and `unknown-field` (a top-level key the schema does not list).
 
+`schema-mismatch` lines also show the first message as an example.
+
 ```
 [mode] 2 finding(s)
-  schema-mismatch: 1
-  unknown-field: 1
-    - mode: Invalid input: expected string, received undefined
-    - unknown field "brandNewField" on type "mode"
+  schema-mismatch mode: 1 (e.g. mode: Invalid input: expected string, received undefined)
+  unknown-field brandNewField: 1
 
 Regression detected. See findings above.
 ```
