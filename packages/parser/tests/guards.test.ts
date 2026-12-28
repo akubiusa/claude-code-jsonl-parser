@@ -1,12 +1,35 @@
+import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import {
   guards, guardByType, KNOWN_TYPES,
   normalizeAssistantContent, normalizeUserContent,
 } from '../src/generated/guards'
 
+import { parseJsonl } from '../src/parse'
+
+const NEW_LINES = readFileSync(
+  new URL('fixtures/all-known-types.jsonl', import.meta.url),
+  'utf8'
+)
+  .split('\n')
+  .filter((l) => l !== '')
+  .slice(19)
+  .map((l) => JSON.parse(l) as Record<string, unknown> & { type: string })
+const OPTIONAL: Record<string, string[] | undefined> = {
+  'session-owner': ['via'],
+  'data-flow-records': ['snapshot', 'agentId'],
+  'data-flow-incomplete': ['agentId'],
+}
+const without = (o: Record<string, unknown>, keys: string[]) =>
+  Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
+const requiredKeys = (o: Record<string, unknown> & { type: string }) =>
+  Object.keys(o).filter(
+    (k) => k !== 'type' && !OPTIONAL[o.type]?.includes(k)
+  )
+
 describe('generated/guards - top level', () => {
-  it('KNOWN_TYPES contains 19 types', () => {
-    expect(KNOWN_TYPES).toHaveLength(19)
+  it('KNOWN_TYPES contains 32 types', () => {
+    expect(KNOWN_TYPES).toHaveLength(32)
     expect(KNOWN_TYPES).toContain('assistant')
     expect(KNOWN_TYPES).toContain('result')
   })
@@ -158,5 +181,23 @@ describe('generated/guards - content blocks (hybrid)', () => {
     expect(normalizeUserContent({ not: 'array' })).toEqual([
       { _kind: 'unknown', raw: { not: 'array' } },
     ])
+  })
+})
+
+describe('entry types added in #152', () => {
+  const parse = (o: unknown) => {
+    const r = parseJsonl(JSON.stringify(o))
+    if (!r.isOk) throw new Error('unexpected err')
+    return r.value[0]
+  }
+
+  it.each(NEW_LINES)('$type: checks required fields only', (line) => {
+    expect(parse(line)._kind).toBe('known')
+    expect(parse(without(line, OPTIONAL[line.type] ?? []))._kind).toBe('known')
+    for (const key of requiredKeys(line)) {
+      const r = parse(without(line, [key]))
+      expect(r).toMatchObject({ _kind: 'unknown', typeHint: line.type })
+      expect(r).toHaveProperty('reason', expect.stringContaining(key))
+    }
   })
 })

@@ -258,6 +258,140 @@ export interface ResultEntry {
   result: unknown
 }
 
+/** `type: "cost-state"`. */
+export interface CostStateEntry {
+  _kind: 'known'
+  type: 'cost-state'
+  sessionId: string
+  totalCostUSD: number
+  totalAPIDuration: number
+  totalAPIDurationWithoutRetries: number
+  totalToolDuration: number
+  totalLinesAdded: number
+  totalLinesRemoved: number
+  totalDuration: number
+  startTime: number
+  modelUsage: Record<string, unknown>
+  hasUnknownModelCost: boolean
+}
+
+/** `type: "atis-latch"`. */
+export interface AtisLatchEntry {
+  _kind: 'known'
+  type: 'atis-latch'
+  atis: string
+  sessionId: string
+}
+
+/** `type: "session-owner"`. */
+export interface SessionOwnerEntry {
+  _kind: 'known'
+  type: 'session-owner'
+  accountUuid: string
+  organizationUuid: string
+  via?: string
+  sessionId: string
+}
+
+/** `type: "call-started"`. */
+export interface CallStartedEntry {
+  _kind: 'known'
+  type: 'call-started'
+  sessionId: string
+  timestamp: string
+  toolUseId: string
+  name: string
+  input: Record<string, unknown>
+  promptUuid: string
+  lastRowUuid: string
+}
+
+/** `type: "data-flow-records"`. */
+export interface DataFlowRecordsEntry {
+  _kind: 'known'
+  type: 'data-flow-records'
+  v: number
+  sessionId: string
+  records: unknown[]
+  snapshot?: boolean
+  agentId?: string
+}
+
+/** `type: "data-flow-incomplete"`. */
+export interface DataFlowIncompleteEntry {
+  _kind: 'known'
+  type: 'data-flow-incomplete'
+  v: number
+  sessionId: string
+  codes: unknown[]
+  agentId?: string
+}
+
+/** `type: "tools-used"`. */
+export interface ToolsUsedEntry {
+  _kind: 'known'
+  type: 'tools-used'
+  tools: unknown[]
+  sessionId: string
+}
+
+/** `type: "file-history-delta"`. */
+export interface FileHistoryDeltaEntry {
+  _kind: 'known'
+  type: 'file-history-delta'
+  messageId: string
+  snapshotMessageId: string
+  trackingPath: string
+  backup: Record<string, unknown>
+  timestamp: string
+}
+
+/** `type: "fork-context-ref"`. */
+export interface ForkContextRefEntry {
+  _kind: 'known'
+  type: 'fork-context-ref'
+  agentId: string
+  parentSessionId: string
+  parentLastUuid: string
+  contextLength: number
+}
+
+/** `type: "derived-from"`. */
+export interface DerivedFromEntry {
+  _kind: 'known'
+  type: 'derived-from'
+  v: number
+  sessionId: string
+  sessions: unknown[]
+}
+
+/** `type: "continued-in"`. */
+export interface ContinuedInEntry {
+  _kind: 'known'
+  type: 'continued-in'
+  timestamp: string
+  sessionId: string
+  continuedInSessionId: string
+}
+
+/** `type: "declined-call"`. */
+export interface DeclinedCallEntry {
+  _kind: 'known'
+  type: 'declined-call'
+  sessionId: string
+  call: Record<string, unknown>
+}
+
+/** `type: "artifact-autoreact-ledger"`. */
+export interface ArtifactAutoreactLedgerEntry {
+  _kind: 'known'
+  type: 'artifact-autoreact-ledger'
+  v: number
+  sessionId: string
+  accountUuid: string
+  artifacts: Record<string, unknown>
+}
+
 // ---------------------------------------------------------------------------
 // KnownEntry union / fallbacks / ParsedLine
 // ---------------------------------------------------------------------------
@@ -283,6 +417,19 @@ export type KnownEntry =
   | FileHistorySnapshotEntry
   | StartedEntry
   | ResultEntry
+  | CostStateEntry
+  | AtisLatchEntry
+  | SessionOwnerEntry
+  | CallStartedEntry
+  | DataFlowRecordsEntry
+  | DataFlowIncompleteEntry
+  | ToolsUsedEntry
+  | FileHistoryDeltaEntry
+  | ForkContextRefEntry
+  | DerivedFromEntry
+  | ContinuedInEntry
+  | DeclinedCallEntry
+  | ArtifactAutoreactLedgerEntry
 
 /** A line with an unknown type, or a known type whose shape did not match. Keeps the raw JSON. */
 export interface UnknownEntry {
