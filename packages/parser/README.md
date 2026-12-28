@@ -91,6 +91,8 @@ function handle(line: ParsedLine) {
 
 A line of a known type that does not satisfy the guard's required fields is not dropped: it is represented as `unknown` (`typeHint` holds the original type and `reason` the cause), and no exception is thrown.
 
+The known types include the request records `api-request`, `api-request-blob`, `api-request-shape` and `api-request-route`. Their object and array fields are typed shallowly (`Record<string, unknown>` / `unknown[]`).
+
 ### Narrowing content blocks
 
 The elements of `message.content` in `assistant` / `user` entries (`AssistantContentBlock` / `UserContentBlock`) are also discriminated unions of known blocks and `UnknownContentBlock`.

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { entrySchemas, knownTypeSchema } from '../src/schemas'
+import { readFileSync } from 'node:fs'
 
 describe('public zod schemas', () => {
   it('the mode schema accepts a valid line and rejects a missing field', () => {
@@ -33,4 +34,45 @@ describe('public zod schemas', () => {
     expect(entrySchemas.result.safeParse({ ...base, result: { ok: true } }).success).toBe(true)
     expect(entrySchemas.result.safeParse(base).success).toBe(false)
   })
+})
+
+const API_REQUEST_CASES = [
+  ['api-request', 'requestDigest', ['account', 'base', 'agentId']],
+  ['api-request-blob', 'hash', ['agentId']],
+  ['api-request-shape', 'shape', ['agentId']],
+  ['api-request-route', 'credential', []],
+] as const
+
+const fixtureLines = readFileSync(
+  new URL('../../parser/tests/fixtures/all-known-types.jsonl', import.meta.url),
+  'utf8'
+)
+  .trim()
+  .split('\n')
+  .map((line) => JSON.parse(line) as Record<string, unknown>)
+
+const without = (o: Record<string, unknown>, keys: readonly string[]) =>
+  Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
+
+describe('api-request family schemas', () => {
+  it('covers the same types as the parser fixture', () => {
+    expect(
+      Object.keys(entrySchemas).toSorted((a, b) => a.localeCompare(b))
+    ).toEqual(
+      fixtureLines
+        .map((l) => String(l.type))
+        .toSorted((a, b) => a.localeCompare(b))
+    )
+  })
+
+  it.each(API_REQUEST_CASES)(
+    '%s rejects a missing required field',
+    (type, required) => {
+      const line = fixtureLines.find((l) => l.type === type) ?? {}
+      expect(entrySchemas[type].safeParse(line).success).toBe(true)
+      expect(
+        entrySchemas[type].safeParse(without(line, [required])).success
+      ).toBe(false)
+    }
+  )
 })

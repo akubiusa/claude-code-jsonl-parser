@@ -253,6 +253,58 @@ function isResult(v: unknown): GuardResult {
   ])
   return reason === undefined ? { ok: true } : { ok: false, reason }
 }
+function isApiRequest(v: unknown): GuardResult {
+  if (!isObject(v)) return { ok: false, reason: 'not an object' }
+  if (v.type !== 'api-request') return { ok: false, reason: 'type is not "api-request"' }
+  const reason = fieldCheck([
+    ['sessionId', isString(v.sessionId)],
+    ['id', isString(v.id)],
+    ['timestamp', isString(v.timestamp)],
+    ['version', isString(v.version)],
+    ['querySource', isString(v.querySource)],
+    ['shapeHash', isString(v.shapeHash)],
+    ['requestDigest', isString(v.requestDigest)],
+    ['params', isObject(v.params)],
+    ['thread', isObject(v.thread)],
+    ['echoWireToolInputs', isBoolean(v.echoWireToolInputs)],
+    ['keep', isNumber(v.keep)],
+    ['tail', Array.isArray(v.tail)],
+    ['cacheControl', Array.isArray(v.cacheControl)],
+  ])
+  return reason === undefined ? { ok: true } : { ok: false, reason }
+}
+function isApiRequestBlob(v: unknown): GuardResult {
+  if (!isObject(v)) return { ok: false, reason: 'not an object' }
+  if (v.type !== 'api-request-blob') return { ok: false, reason: 'type is not "api-request-blob"' }
+  const reason = fieldCheck([
+    ['sessionId', isString(v.sessionId)],
+    ['hash', isString(v.hash)],
+    ['message', isObject(v.message)],
+  ])
+  return reason === undefined ? { ok: true } : { ok: false, reason }
+}
+function isApiRequestShape(v: unknown): GuardResult {
+  if (!isObject(v)) return { ok: false, reason: 'not an object' }
+  if (v.type !== 'api-request-shape') return { ok: false, reason: 'type is not "api-request-shape"' }
+  const reason = fieldCheck([
+    ['sessionId', isString(v.sessionId)],
+    ['shapeHash', isString(v.shapeHash)],
+    ['timestamp', isString(v.timestamp)],
+    ['version', isString(v.version)],
+    ['shape', isObject(v.shape)],
+  ])
+  return reason === undefined ? { ok: true } : { ok: false, reason }
+}
+function isApiRequestRoute(v: unknown): GuardResult {
+  if (!isObject(v)) return { ok: false, reason: 'not an object' }
+  if (v.type !== 'api-request-route') return { ok: false, reason: 'type is not "api-request-route"' }
+  const reason = fieldCheck([
+    ['sessionId', isString(v.sessionId)],
+    ['provider', isString(v.provider)],
+    ['credential', isString(v.credential)],
+  ])
+  return reason === undefined ? { ok: true } : { ok: false, reason }
+}
 
 // ---------------------------------------------------------------------------
 // Registry
@@ -279,6 +331,10 @@ export const guards = {
   'file-history-snapshot': isFileHistorySnapshot,
   started: isStarted,
   result: isResult,
+  'api-request': isApiRequest,
+  'api-request-blob': isApiRequestBlob,
+  'api-request-shape': isApiRequestShape,
+  'api-request-route': isApiRequestRoute,
 } as const satisfies Record<string, (v: unknown) => GuardResult>
 
 /** Names of the known types. */

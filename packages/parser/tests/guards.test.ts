@@ -3,10 +3,12 @@ import {
   guards, guardByType, KNOWN_TYPES,
   normalizeAssistantContent, normalizeUserContent,
 } from '../src/generated/guards'
+import { parseLine } from '../src/parse-line'
+import { readFileSync } from 'node:fs'
 
 describe('generated/guards - top level', () => {
-  it('KNOWN_TYPES contains 19 types', () => {
-    expect(KNOWN_TYPES).toHaveLength(19)
+  it('KNOWN_TYPES contains 23 types', () => {
+    expect(KNOWN_TYPES).toHaveLength(23)
     expect(KNOWN_TYPES).toContain('assistant')
     expect(KNOWN_TYPES).toContain('result')
   })
@@ -158,5 +160,43 @@ describe('generated/guards - content blocks (hybrid)', () => {
     expect(normalizeUserContent({ not: 'array' })).toEqual([
       { _kind: 'unknown', raw: { not: 'array' } },
     ])
+  })
+})
+
+const API_REQUEST_CASES = [
+  ['api-request', 'requestDigest', ['account', 'base', 'agentId']],
+  ['api-request-blob', 'hash', ['agentId']],
+  ['api-request-shape', 'shape', ['agentId']],
+  ['api-request-route', 'credential', []],
+] as const
+
+const fixtureLines = readFileSync(
+  new URL('fixtures/all-known-types.jsonl', import.meta.url),
+  'utf8'
+)
+  .trim()
+  .split('\n')
+  .map((line) => JSON.parse(line) as Record<string, unknown>)
+
+const without = (o: Record<string, unknown>, keys: readonly string[]) =>
+  Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
+
+describe.each(API_REQUEST_CASES)('%s', (type, required, optional) => {
+  const line = fixtureLines.find((l) => l.type === type) ?? {}
+
+  it('parses as known, with and without the optional fields', () => {
+    for (const obj of [line, without(line, optional)]) {
+      expect(parseLine(JSON.stringify(obj), 1)._kind).toBe('known')
+    }
+  })
+
+  it('parses as unknown with a reason when a required field is missing', () => {
+    expect(
+      parseLine(JSON.stringify(without(line, [required])), 1)
+    ).toMatchObject({
+      _kind: 'unknown',
+      typeHint: type,
+      reason: expect.stringContaining(required),
+    })
   })
 })
